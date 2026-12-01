@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "sl_notification"
+rootProject.name = "RingThrough"
 include(":app")

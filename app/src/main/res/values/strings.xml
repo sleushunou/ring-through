@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RingThrough</string>
+    <string name="app_summary">Мессенджеры звонят без звука, когда включён режим «Не беспокоить». RingThrough звонит за них — тем, кому система разрешает дозвониться.</string>
+
+    <string name="section_access">Доступы</string>
+    <string name="access_listener">Доступ к уведомлениям</string>
+    <string name="access_listener_hint">Чтобы видеть входящие звонки мессенджеров</string>
+    <string name="access_dnd">Доступ к «Не беспокоить»</string>
+    <string name="access_dnd_hint">Чтобы читать, кому разрешены звонки</string>
+    <string name="access_contacts">Контакты</string>
+    <string name="access_contacts_hint">Чтобы узнать, есть ли звонящий в контактах или избранном</string>
+    <string name="access_notifications">Уведомления</string>
+    <string name="access_notifications_hint">Чтобы предупредить, если звонок не будет слышно</string>
+    <string name="access_granted">Есть</string>
+    <string name="access_grant">Выдать</string>
+
+    <string name="section_dnd">«Не беспокоить»</string>
+    <string name="dnd_state_on">Включён</string>
+    <string name="dnd_state_off">Выключен</string>
+    <string name="dnd_rule_label">Кому можно дозвониться</string>
+    <string name="dnd_rule_none">Никому</string>
+    <string name="dnd_rule_anyone">Всем</string>
+    <string name="dnd_rule_contacts">Контактам</string>
+    <string name="dnd_rule_starred">Избранным контактам</string>
+    <string name="dnd_rule_unknown">Не удалось прочитать</string>
+    <string name="dnd_open_settings">Настроить</string>
+
+    <string name="warning_title">Звонки из мессенджеров не будет слышно</string>
+    <string name="warning_alarms_blocked">В «Не беспокоить» запрещены будильники, а RingThrough звонит через звук будильника.</string>
+    <string name="warning_alarm_muted">Громкость будильника на нуле, а RingThrough звонит через звук будильника.</string>
+    <string name="warning_channel">Предупреждения</string>
+</resources>

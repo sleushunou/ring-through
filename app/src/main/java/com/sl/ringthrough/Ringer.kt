@@ -1,4 +1,4 @@
-package com.sl.notification
+package com.sl.ringthrough
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -27,7 +27,7 @@ object Ringer {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var timeout: Runnable? = null
-    private var screenReceiver: BroadcastReceiver? = null
+    private var screenOffReceiver: BroadcastReceiver? = null
 
     var activeKey: String? = null
         private set
@@ -39,7 +39,7 @@ object Ringer {
         val appContext = context.applicationContext
 
         player = runCatching { createPlayer(appContext) }
-            .onFailure { Log.e(CallListenerService.TAG, "cannot start ringtone", it) }
+            .onFailure { Log.e(CallNotificationListener.TAG, "cannot start ringtone", it) }
             .getOrNull()
 
         vibrator = appContext.getSystemService(VibratorManager::class.java).defaultVibrator.also {
@@ -49,14 +49,11 @@ object Ringer {
             )
         }
 
-        screenReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                Log.i(CallListenerService.TAG, "${intent.action} while ringing")
-                if (intent.action == Intent.ACTION_SCREEN_OFF) stop(context)
-            }
+        // The power button silences a regular call, so it silences ours too.
+        screenOffReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = stop(context)
         }.also {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
-            appContext.registerReceiver(it, filter, Context.RECEIVER_NOT_EXPORTED)
+            appContext.registerReceiver(it, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
         }
 
         timeout = Runnable { stop(appContext) }.also { handler.postDelayed(it, MAX_RING_MS) }
@@ -65,8 +62,8 @@ object Ringer {
     fun stop(context: Context) {
         timeout?.let(handler::removeCallbacks)
         timeout = null
-        screenReceiver?.let { context.applicationContext.unregisterReceiver(it) }
-        screenReceiver = null
+        screenOffReceiver?.let(context.applicationContext::unregisterReceiver)
+        screenOffReceiver = null
         player?.run {
             runCatching { stop() }
             release()

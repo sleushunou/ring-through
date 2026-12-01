@@ -1,4 +1,4 @@
-package com.sl.notification
+package com.sl.ringthrough
 
 import android.Manifest
 import android.app.NotificationManager
@@ -9,46 +9,41 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 
-/** Mirrors the call rules of the system DND policy for apps the system does not recognize as callers. */
-object Rules {
+enum class CallRule { NONE, ANYONE, CONTACTS, STARRED, UNKNOWN }
 
-    /** Returns why the caller may ring through DND, or null if they may not. */
-    fun allowReason(context: Context, caller: String?, people: List<Person>): String? {
+/** Applies the call rule of the system DND policy to apps the system does not recognize as callers. */
+object CallPolicy {
+
+    fun currentRule(context: Context): CallRule {
         val policy = context.getSystemService(NotificationManager::class.java).notificationPolicy
-        if (policy.priorityCategories and Policy.PRIORITY_CATEGORY_CALLS == 0) return null
-
+        if (policy.priorityCategories and Policy.PRIORITY_CATEGORY_CALLS == 0) return CallRule.NONE
         return when (policy.priorityCallSenders) {
-            Policy.PRIORITY_SENDERS_ANY -> "DND allows calls from anyone"
-            Policy.PRIORITY_SENDERS_CONTACTS -> findContact(context, caller, people, starredOnly = false)
-            Policy.PRIORITY_SENDERS_STARRED -> findContact(context, caller, people, starredOnly = true)
-            else -> null
+            Policy.PRIORITY_SENDERS_ANY -> CallRule.ANYONE
+            Policy.PRIORITY_SENDERS_CONTACTS -> CallRule.CONTACTS
+            Policy.PRIORITY_SENDERS_STARRED -> CallRule.STARRED
+            else -> CallRule.UNKNOWN
         }
     }
 
-    fun describePolicy(context: Context): String {
-        val policy = context.getSystemService(NotificationManager::class.java).notificationPolicy
-        if (policy.priorityCategories and Policy.PRIORITY_CATEGORY_CALLS == 0) return "звонки запрещены"
-        return when (policy.priorityCallSenders) {
-            Policy.PRIORITY_SENDERS_ANY -> "звонки от всех"
-            Policy.PRIORITY_SENDERS_CONTACTS -> "звонки от контактов"
-            Policy.PRIORITY_SENDERS_STARRED -> "звонки от избранных"
-            else -> "неизвестно (${policy.priorityCallSenders})"
+    /** Returns how the caller matched the rule, or null if they may not ring through. */
+    fun match(context: Context, caller: String?, people: List<Person>): String? =
+        when (currentRule(context)) {
+            CallRule.ANYONE -> "anyone allowed"
+            CallRule.CONTACTS -> findContact(context, caller, people, starredOnly = false)
+            CallRule.STARRED -> findContact(context, caller, people, starredOnly = true)
+            CallRule.NONE, CallRule.UNKNOWN -> null
         }
-    }
 
     private fun findContact(context: Context, caller: String?, people: List<Person>, starredOnly: Boolean): String? {
         if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return null
         }
-        val kind = if (starredOnly) "starred contact" else "contact"
-
         val phone = people.mapNotNull { it.uri }
             .filter { it.startsWith("tel:") }
             .map { toInternational(it.removePrefix("tel:")) }
             .firstOrNull { matchesPhone(context, it, starredOnly) }
-        if (phone != null) return "$kind by phone $phone"
-
-        if (caller != null && matchesName(context, caller, starredOnly)) return "$kind by name"
+        if (phone != null) return "contact by phone $phone"
+        if (caller != null && matchesName(context, caller, starredOnly)) return "contact by name"
         return null
     }
 
