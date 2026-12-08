@@ -14,7 +14,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
-import android.util.Log
 
 /**
  * Rings on the alarm usage: DND mutes the ring stream and reports RINGER_MODE_SILENT to apps,
@@ -34,12 +33,12 @@ object Ringer {
 
     fun start(context: Context, key: String) {
         if (activeKey == key) return
-        stop(context)
+        stop(context, "another call")
         activeKey = key
         val appContext = context.applicationContext
 
         player = runCatching { createPlayer(appContext) }
-            .onFailure { Log.e(CallNotificationListener.TAG, "cannot start ringtone", it) }
+            .onFailure { EventLog.add(appContext, "cannot start ringtone: $it") }
             .getOrNull()
 
         vibrator = appContext.getSystemService(VibratorManager::class.java).defaultVibrator.also {
@@ -51,15 +50,17 @@ object Ringer {
 
         // The power button silences a regular call, so it silences ours too.
         screenOffReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = stop(context)
+            override fun onReceive(context: Context, intent: Intent) = stop(context, "screen off")
         }.also {
             appContext.registerReceiver(it, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
         }
 
-        timeout = Runnable { stop(appContext) }.also { handler.postDelayed(it, MAX_RING_MS) }
+        timeout = Runnable { stop(appContext, "timeout") }.also { handler.postDelayed(it, MAX_RING_MS) }
+        EventLog.add(appContext, "ringing started")
     }
 
-    fun stop(context: Context) {
+    fun stop(context: Context, reason: String) {
+        if (activeKey != null) EventLog.add(context, "ringing stopped: $reason")
         timeout?.let(handler::removeCallbacks)
         timeout = null
         screenOffReceiver?.let(context.applicationContext::unregisterReceiver)

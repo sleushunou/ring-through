@@ -12,7 +12,6 @@ import android.content.pm.PackageManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.telecom.TelecomManager
-import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -27,7 +26,7 @@ class CallNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
-        Log.i(TAG, "listener connected")
+        EventLog.add(this, "listener connected, dnd=${filterName(currentInterruptionFilter)}")
         _connected.value = true
         registerReceiver(
             policyReceiver,
@@ -38,12 +37,15 @@ class CallNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        Log.i(TAG, "listener disconnected")
+        EventLog.add(this, "listener disconnected")
         _connected.value = false
         runCatching { unregisterReceiver(policyReceiver) }
     }
 
-    override fun onInterruptionFilterChanged(interruptionFilter: Int) = updateWarning(interruptionFilter)
+    override fun onInterruptionFilterChanged(interruptionFilter: Int) {
+        EventLog.add(this, "dnd=${filterName(interruptionFilter)}")
+        updateWarning(interruptionFilter)
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val notification = sbn.notification
@@ -51,23 +53,30 @@ class CallNotificationListener : NotificationListenerService() {
         if (sbn.packageName == packageName || sbn.packageName == defaultDialerPackage()) return
 
         if (!isIncoming(notification)) {
-            if (Ringer.activeKey == sbn.key) Ringer.stop(this)
+            if (Ringer.activeKey == sbn.key) Ringer.stop(this, "call is no longer incoming")
             return
         }
+        // Messengers repost the call notification while it rings.
+        if (Ringer.activeKey == sbn.key) return
+
         // Alarms-only and total-silence modes block calls by design, so only priority mode is mirrored.
-        if (currentInterruptionFilter != INTERRUPTION_FILTER_PRIORITY) return
+        val filter = currentInterruptionFilter
+        if (filter != INTERRUPTION_FILTER_PRIORITY) {
+            EventLog.add(this, "incoming call from ${sbn.packageName} ignored, dnd=${filterName(filter)}")
+            return
+        }
 
         val caller = callerName(notification)
         val match = CallPolicy.match(this, caller, people(notification))
-        Log.i(TAG, "incoming call from ${sbn.packageName}, caller=$caller, match=$match")
+        EventLog.add(this, "incoming call from ${sbn.packageName}, caller=$caller, match=$match")
         if (match == null) return
 
-        RingAudibility.problem(this)?.let { Log.w(TAG, "ringing will not be heard: $it") }
+        RingAudibility.problem(this)?.let { EventLog.add(this, "ringing will not be heard: $it") }
         Ringer.start(this, sbn.key)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        if (Ringer.activeKey == sbn.key) Ringer.stop(this)
+        if (Ringer.activeKey == sbn.key) Ringer.stop(this, "call notification removed")
     }
 
     private fun updateWarning(interruptionFilter: Int) =
@@ -96,6 +105,14 @@ class CallNotificationListener : NotificationListenerService() {
     private fun defaultDialerPackage(): String? =
         getSystemService(TelecomManager::class.java)?.defaultDialerPackage
 
+    private fun filterName(filter: Int) = when (filter) {
+        INTERRUPTION_FILTER_ALL -> "off"
+        INTERRUPTION_FILTER_PRIORITY -> "priority"
+        INTERRUPTION_FILTER_ALARMS -> "alarms"
+        INTERRUPTION_FILTER_NONE -> "total silence"
+        else -> "unknown($filter)"
+    }
+
     companion object {
         const val TAG = "RingThrough"
         private const val EXTRA_CALL_TYPE = "android.callType"
@@ -110,7 +127,7 @@ class CallNotificationListener : NotificationListenerService() {
          * the notification manager re-read its listeners and bind them again.
          */
         fun forceRebind(context: Context) {
-            Log.i(TAG, "forcing listener rebind")
+            EventLog.add(context, "forcing listener rebind")
             val component = ComponentName(context, CallNotificationListener::class.java)
             val packageManager = context.packageManager
             packageManager.setComponentEnabledSetting(
