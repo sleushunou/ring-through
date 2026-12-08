@@ -34,9 +34,11 @@ import com.sl.ringthrough.R
 
 data class SetupState(
     val listenerGranted: Boolean,
+    val listenerConnected: Boolean,
     val dndAccessGranted: Boolean,
     val contactsGranted: Boolean,
     val notificationsGranted: Boolean,
+    val batteryUnrestricted: Boolean,
     val dndOn: Boolean,
     val rule: CallRule,
     val problem: AudibilityProblem?,
@@ -44,10 +46,13 @@ data class SetupState(
 
 class SetupActions(
     val openListenerSettings: () -> Unit,
+    val restartListener: () -> Unit,
     val openDndAccessSettings: () -> Unit,
     val requestContacts: () -> Unit,
     val requestNotifications: () -> Unit,
     val openDndSettings: () -> Unit,
+    val requestBatteryUnrestricted: () -> Unit,
+    val openAppSettings: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +81,7 @@ fun SetupScreen(state: SetupState, actions: SetupActions) {
             state.problem?.let { WarningCard(it) }
             DndCard(state, actions.openDndSettings)
             AccessCard(state, actions)
+            BackgroundCard(state, actions)
         }
     }
 }
@@ -112,7 +118,14 @@ private fun DndCard(state: SetupState, openDndSettings: () -> Unit) {
 @Composable
 private fun AccessCard(state: SetupState, actions: SetupActions) {
     SectionCard(R.string.section_access) {
-        AccessRow(R.string.access_listener, R.string.access_listener_hint, state.listenerGranted, actions.openListenerSettings)
+        val listenerStopped = state.listenerGranted && !state.listenerConnected
+        AccessRow(
+            title = R.string.access_listener,
+            hint = if (listenerStopped) R.string.access_listener_stopped else R.string.access_listener_hint,
+            granted = state.listenerGranted && state.listenerConnected,
+            onGrant = if (listenerStopped) actions.restartListener else actions.openListenerSettings,
+            action = if (listenerStopped) R.string.access_restart else R.string.access_grant,
+        )
         HorizontalDivider()
         AccessRow(R.string.access_dnd, R.string.access_dnd_hint, state.dndAccessGranted, actions.openDndAccessSettings)
         HorizontalDivider()
@@ -128,7 +141,34 @@ private fun AccessCard(state: SetupState, actions: SetupActions) {
 }
 
 @Composable
-private fun AccessRow(@StringRes title: Int, @StringRes hint: Int, granted: Boolean, onGrant: () -> Unit) {
+private fun BackgroundCard(state: SetupState, actions: SetupActions) {
+    SectionCard(R.string.section_background) {
+        AccessRow(
+            R.string.background_battery,
+            R.string.background_battery_hint,
+            state.batteryUnrestricted,
+            actions.requestBatteryUnrestricted,
+        )
+        HorizontalDivider()
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.background_app_settings)) },
+            supportingContent = { Text(stringResource(R.string.background_app_settings_hint)) },
+            trailingContent = {
+                TextButton(onClick = actions.openAppSettings) { Text(stringResource(R.string.background_open)) }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun AccessRow(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    granted: Boolean,
+    onGrant: () -> Unit,
+    @StringRes action: Int = R.string.access_grant,
+) {
     ListItem(
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(hint)) },
@@ -140,7 +180,7 @@ private fun AccessRow(@StringRes title: Int, @StringRes hint: Int, granted: Bool
                     style = MaterialTheme.typography.labelLarge,
                 )
             } else {
-                FilledTonalButton(onClick = onGrant) { Text(stringResource(R.string.access_grant)) }
+                FilledTonalButton(onClick = onGrant) { Text(stringResource(action)) }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -178,14 +218,16 @@ private fun SetupScreenPreview() {
         SetupScreen(
             SetupState(
                 listenerGranted = true,
+                listenerConnected = false,
                 dndAccessGranted = true,
                 contactsGranted = false,
                 notificationsGranted = true,
+                batteryUnrestricted = false,
                 dndOn = true,
                 rule = CallRule.STARRED,
                 problem = AudibilityProblem.ALARMS_BLOCKED,
             ),
-            SetupActions({}, {}, {}, {}, {}),
+            SetupActions({}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

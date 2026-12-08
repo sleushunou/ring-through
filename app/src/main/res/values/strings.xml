@@ -12,8 +12,17 @@
     <string name="access_contacts_hint">Чтобы узнать, есть ли звонящий в контактах или избранном</string>
     <string name="access_notifications">Уведомления</string>
     <string name="access_notifications_hint">Чтобы предупредить, если звонок не будет слышно</string>
+    <string name="access_listener_stopped">Доступ есть, но система остановила RingThrough — звонки сейчас не ловятся</string>
     <string name="access_granted">Есть</string>
     <string name="access_grant">Выдать</string>
+    <string name="access_restart">Перезапустить</string>
+
+    <string name="section_background">Работа в фоне</string>
+    <string name="background_battery">Без ограничений батареи</string>
+    <string name="background_battery_hint">Чтобы система не останавливала RingThrough, пока телефон лежит без дела</string>
+    <string name="background_app_settings">Автозапуск и фоновая активность</string>
+    <string name="background_app_settings_hint">На OPPO, Xiaomi и некоторых других телефонах это отдельные переключатели в настройках приложения, обычно в разделе батареи</string>
+    <string name="background_open">Открыть</string>
 
     <string name="section_dnd">«Не беспокоить»</string>
     <string name="dnd_state_on">Включён</string>
