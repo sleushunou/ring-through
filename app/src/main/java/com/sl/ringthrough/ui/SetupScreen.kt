@@ -39,6 +39,8 @@ data class SetupState(
     val contactsGranted: Boolean,
     val notificationsGranted: Boolean,
     val batteryUnrestricted: Boolean,
+    val backgroundRestricted: Boolean,
+    val unusedAppExempt: Boolean,
     val dndOn: Boolean,
     val rule: CallRule,
     val problem: AudibilityProblem?,
@@ -52,6 +54,7 @@ class SetupActions(
     val requestNotifications: () -> Unit,
     val openDndSettings: () -> Unit,
     val requestBatteryUnrestricted: () -> Unit,
+    val openUnusedAppSettings: () -> Unit,
     val openAppSettings: () -> Unit,
 )
 
@@ -150,11 +153,31 @@ private fun BackgroundCard(state: SetupState, actions: SetupActions) {
             actions.requestBatteryUnrestricted,
         )
         HorizontalDivider()
+        AccessRow(
+            R.string.background_unused,
+            R.string.background_unused_hint,
+            state.unusedAppExempt,
+            actions.openUnusedAppSettings,
+        )
+        HorizontalDivider()
+        // Auto-launch has no public API to read, so only an explicit background restriction can be shown.
         ListItem(
             headlineContent = { Text(stringResource(R.string.background_app_settings)) },
-            supportingContent = { Text(stringResource(R.string.background_app_settings_hint)) },
+            supportingContent = {
+                if (state.backgroundRestricted) {
+                    Text(stringResource(R.string.background_restricted_hint), color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(stringResource(R.string.background_app_settings_hint))
+                }
+            },
             trailingContent = {
-                TextButton(onClick = actions.openAppSettings) { Text(stringResource(R.string.background_open)) }
+                if (state.backgroundRestricted) {
+                    FilledTonalButton(onClick = actions.openAppSettings) {
+                        Text(stringResource(R.string.background_allow))
+                    }
+                } else {
+                    TextButton(onClick = actions.openAppSettings) { Text(stringResource(R.string.background_open)) }
+                }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
@@ -223,11 +246,13 @@ private fun SetupScreenPreview() {
                 contactsGranted = false,
                 notificationsGranted = true,
                 batteryUnrestricted = false,
+                backgroundRestricted = true,
+                unusedAppExempt = false,
                 dndOn = true,
                 rule = CallRule.STARRED,
                 problem = AudibilityProblem.ALARMS_BLOCKED,
             ),
-            SetupActions({}, {}, {}, {}, {}, {}, {}, {}),
+            SetupActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

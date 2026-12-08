@@ -1,6 +1,7 @@
 package com.sl.ringthrough
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -56,6 +57,12 @@ class MainActivity : ComponentActivity() {
                     fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                 )
             },
+            openUnusedAppSettings = {
+                open(
+                    Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, packageUri),
+                    fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+                )
+            },
             openAppSettings = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)) },
         )
         setContent {
@@ -90,6 +97,8 @@ class MainActivity : ComponentActivity() {
             contactsGranted = isGranted(Manifest.permission.READ_CONTACTS),
             notificationsGranted = isGranted(Manifest.permission.POST_NOTIFICATIONS),
             batteryUnrestricted = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName),
+            backgroundRestricted = getSystemService(ActivityManager::class.java).isBackgroundRestricted,
+            unusedAppExempt = packageManager.isAutoRevokeWhitelisted,
             dndOn = notificationManager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL,
             rule = CallPolicy.currentRule(this),
             problem = RingAudibility.problem(this),

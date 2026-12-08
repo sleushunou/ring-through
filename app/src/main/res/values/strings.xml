@@ -20,9 +20,13 @@
     <string name="section_background">Работа в фоне</string>
     <string name="background_battery">Без ограничений батареи</string>
     <string name="background_battery_hint">Чтобы система не останавливала RingThrough, пока телефон лежит без дела</string>
+    <string name="background_unused">Без отзыва разрешений</string>
+    <string name="background_unused_hint">Чтобы через несколько месяцев без запуска система не отобрала доступ к контактам и не отключила RingThrough</string>
     <string name="background_app_settings">Автозапуск и фоновая активность</string>
     <string name="background_app_settings_hint">На OPPO, Xiaomi и некоторых других телефонах это отдельные переключатели в настройках приложения, обычно в разделе батареи</string>
+    <string name="background_restricted_hint">Работа в фоне запрещена — RingThrough не сможет звонить. Разрешите её в настройках приложения, в разделе батареи</string>
     <string name="background_open">Открыть</string>
+    <string name="background_allow">Разрешить</string>
 
     <string name="section_dnd">«Не беспокоить»</string>
     <string name="dnd_state_on">Включён</string>
