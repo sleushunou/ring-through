@@ -56,6 +56,7 @@ class SetupActions(
     val requestBatteryUnrestricted: () -> Unit,
     val openUnusedAppSettings: () -> Unit,
     val openAppSettings: () -> Unit,
+    val openSounds: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +84,7 @@ fun SetupScreen(state: SetupState, actions: SetupActions) {
             )
             state.problem?.let { WarningCard(it) }
             DndCard(state, actions.openDndSettings)
+            SoundsCard(actions.openSounds)
             AccessCard(state, actions)
             BackgroundCard(state, actions)
         }
@@ -113,6 +115,18 @@ private fun DndCard(state: SetupState, openDndSettings: () -> Unit) {
                 Text(stringResource(R.string.dnd_rule_label) + ": " + stringResource(ruleText(state.rule)))
             },
             trailingContent = { TextButton(onClick = openDndSettings) { Text(stringResource(R.string.dnd_open_settings)) } },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun SoundsCard(openSounds: () -> Unit) {
+    SectionCard(R.string.section_sounds) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.sounds_open_title)) },
+            supportingContent = { Text(stringResource(R.string.sounds_open_hint)) },
+            trailingContent = { TextButton(onClick = openSounds) { Text(stringResource(R.string.sounds_open)) } },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
@@ -252,7 +266,7 @@ private fun SetupScreenPreview() {
                 rule = CallRule.STARRED,
                 problem = AudibilityProblem.ALARMS_BLOCKED,
             ),
-            SetupActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            SetupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

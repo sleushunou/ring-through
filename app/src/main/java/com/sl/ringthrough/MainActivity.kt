@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
                 )
             },
+            openSounds = { startActivity(SoundsActivity.intent(this)) },
             openAppSettings = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)) },
         )
         setContent {

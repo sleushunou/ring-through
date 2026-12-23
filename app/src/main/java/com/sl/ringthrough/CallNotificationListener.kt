@@ -1,6 +1,7 @@
 package com.sl.ringthrough
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Person
 import android.content.BroadcastReceiver
@@ -9,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.Process
+import android.os.UserHandle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.telecom.TelecomManager
@@ -27,6 +30,7 @@ class CallNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         EventLog.add(this, "listener connected, dnd=${filterName(currentInterruptionFilter)}")
+        instance = this
         _connected.value = true
         registerReceiver(
             policyReceiver,
@@ -34,10 +38,22 @@ class CallNotificationListener : NotificationListenerService() {
             RECEIVER_NOT_EXPORTED
         )
         updateWarning(currentInterruptionFilter)
+        AppSounds.applyToNewChannels(this)
+    }
+
+    override fun onNotificationChannelModified(
+        pkg: String,
+        user: UserHandle,
+        channel: NotificationChannel,
+        modificationType: Int,
+    ) {
+        if (modificationType != NOTIFICATION_CHANNEL_OR_GROUP_ADDED || user != Process.myUserHandle()) return
+        AppSounds.applyToNewChannel(this, pkg, channel)
     }
 
     override fun onListenerDisconnected() {
         EventLog.add(this, "listener disconnected")
+        instance = null
         _connected.value = false
         runCatching { unregisterReceiver(policyReceiver) }
     }
@@ -117,6 +133,11 @@ class CallNotificationListener : NotificationListenerService() {
         const val TAG = "RingThrough"
         private const val EXTRA_CALL_TYPE = "android.callType"
         private const val EXTRA_CALL_PERSON = "android.callPerson"
+
+        /** Channels of other apps can be read and changed only through the connected service itself. */
+        @Volatile
+        var instance: CallNotificationListener? = null
+            private set
 
         private val _connected = MutableStateFlow(false)
         val connected: StateFlow<Boolean> = _connected
