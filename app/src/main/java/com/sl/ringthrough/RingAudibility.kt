@@ -15,7 +15,7 @@ enum class AudibilityProblem(@StringRes val message: Int) {
     ALARM_MUTED(R.string.warning_alarm_muted),
 }
 
-/** RingThrough rings on the alarm stream, so a muted alarm or a DND policy without alarms silences it. */
+/** SoundThrough rings on the alarm stream, so a muted alarm or a DND policy without alarms silences it. */
 object RingAudibility {
     private const val CHANNEL_ID = "warnings"
     private const val NOTIFICATION_ID = 1

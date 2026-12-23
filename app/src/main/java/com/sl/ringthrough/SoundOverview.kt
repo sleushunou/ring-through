@@ -28,7 +28,7 @@ data class AppSound(
     val label: String,
     val notificationsEnabled: Boolean,
     val hasRule: Boolean,
-    /** The vibration set by RingThrough, null when channels keep their own. */
+    /** The vibration set by SoundThrough, null when channels keep their own. */
     val vibration: VibrationStyle?,
     val canChangeSound: Boolean,
     val channels: List<ChannelSound>,

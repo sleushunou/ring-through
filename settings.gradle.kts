@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "RingThrough"
+rootProject.name = "SoundThrough"
 include(":app")
